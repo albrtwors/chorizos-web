@@ -37,7 +37,11 @@ export const placeholderMedia: ProductPlaceholderMedia = {
   type: "placeholder",
 };
 
-export const HERO_MODEL_SRC = "/models/Sausagesglb.glb";
+// Web build of the current hero model: welded + meshoptimizer-simplified at
+// 0.1% error, then Draco-compressed (~600 KB instead of ~20 MB). Transforms and
+// materials are unchanged, so the framing matches the original asset while the
+// hero no longer waits on a 20 MB download and renders ~4× fewer vertices.
+export const HERO_MODEL_SRC = "/models/Sausagesglb-web.glb";
 
 export const exampleImageMedia: ProductImageMedia = {
   type: "image",

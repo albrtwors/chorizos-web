@@ -1,41 +1,22 @@
 "use client";
 
-import { Canvas, useThree } from "@react-three/fiber";
-import { OrbitControls, useGLTF } from "@react-three/drei";
-import { useEffect, useRef, useState } from "react";
+import { Canvas } from "@react-three/fiber";
+import { useGLTF } from "@react-three/drei";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ModelFallback, ModelScene } from "./ModelViewer";
+import OrbitalField from "./OrbitalField";
 import { HERO_MODEL_SRC, type ProductModelMedia } from "./product-media";
+import styles from "./HeroModelViewer.module.css";
 
+// Kick off the download/parse as soon as this chunk is evaluated, before the
+// canvas mounts. The loader below covers the remaining network/decode time.
 if (typeof window !== "undefined") {
   useGLTF.preload(HERO_MODEL_SRC, true);
-}
-
-function DragControls({ enabled }: { enabled: boolean }) {
-  const { gl } = useThree();
-
-  useEffect(() => {
-    gl.domElement.style.touchAction = enabled ? "none" : "pan-y";
-  }, [enabled, gl]);
-
-  return (
-    <OrbitControls
-      enabled={enabled}
-      enableZoom={false}
-      enablePan={false}
-      enableDamping
-      dampingFactor={0.08}
-      rotateSpeed={0.6}
-      minPolarAngle={Math.PI * 0.32}
-      maxPolarAngle={Math.PI * 0.68}
-      makeDefault
-    />
-  );
 }
 
 type HeroModelViewerProps = {
   media: ProductModelMedia;
   className?: string;
-  dragEnabled: boolean;
   pointerReactive?: boolean;
   onError?: () => void;
 };
@@ -43,12 +24,12 @@ type HeroModelViewerProps = {
 export default function HeroModelViewer({
   media,
   className,
-  dragEnabled,
   pointerReactive = false,
   onError,
 }: HeroModelViewerProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(true);
+  const [modelReady, setModelReady] = useState(false);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -56,48 +37,71 @@ export default function HeroModelViewer({
 
     const observer = new IntersectionObserver(
       ([entry]) => setInView(entry.isIntersecting),
-      { rootMargin: "120px" }
+      { rootMargin: "160px" }
     );
 
     observer.observe(stage);
     return () => observer.disconnect();
   }, []);
 
+  const handleReady = useCallback(() => setModelReady(true), []);
+
+  const handleError = useCallback(() => {
+    setModelReady(true);
+    onError?.();
+  }, [onError]);
+
   return (
-    <div
-      ref={stageRef}
-      className={className}
-      data-lenis-prevent-touch={dragEnabled ? "" : undefined}
-      style={{
-        pointerEvents: dragEnabled ? "auto" : "none",
-        touchAction: dragEnabled ? "none" : "pan-y",
-      }}
-    >
-      <Canvas
-        dpr={[1, 1.5]}
-        frameloop={inView ? "always" : "never"}
-        camera={{
-          fov: media.fieldOfView ?? 42,
-          position: [0, 0.25, 7.6],
-          near: 0.1,
-          far: 100,
-        }}
-        gl={{
-          antialias: true,
-          alpha: true,
-          powerPreference: "high-performance",
-        }}
-        style={{ background: "transparent", touchAction: "pan-y" }}
+    <div ref={stageRef} className={className}>
+      <div
+        className={`${styles.canvasLayer} ${
+          modelReady ? styles.canvasReady : ""
+        }`}
+        aria-hidden="true"
       >
-        <DragControls enabled={dragEnabled} />
-        <ModelFallback onError={onError}>
-          <ModelScene
-            media={media}
-            autoRotate={Boolean(media.autoRotate) && !dragEnabled}
-            pointerReactive={pointerReactive && !dragEnabled}
-          />
-        </ModelFallback>
-      </Canvas>
+        <Canvas
+          dpr={[1, 1.5]}
+          frameloop={inView ? "always" : "never"}
+          camera={{
+            fov: media.fieldOfView ?? 42,
+            position: [0, 0.25, 7.6],
+            near: 0.1,
+            far: 100,
+          }}
+          gl={{
+            antialias: true,
+            alpha: true,
+            powerPreference: "high-performance",
+          }}
+          style={{
+            background: "transparent",
+            pointerEvents: "none",
+            touchAction: "pan-y",
+          }}
+        >
+          <ModelFallback onError={handleError}>
+            <ModelScene
+              media={media}
+              autoRotate={Boolean(media.autoRotate)}
+              pointerReactive={pointerReactive}
+              scrollReactive
+              onReady={handleReady}
+            />
+            <OrbitalField />
+          </ModelFallback>
+        </Canvas>
+      </div>
+
+      <div
+        className={`${styles.loader} ${
+          modelReady ? styles.loaderHidden : ""
+        }`}
+        aria-hidden="true"
+      >
+        <span className={styles.loaderHalo} />
+        <span className={styles.loaderRing} />
+        <span className={styles.loaderEmber} />
+      </div>
     </div>
   );
 }

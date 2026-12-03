@@ -1,11 +1,16 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import ProductViewer from "./ProductViewer";
-import ToonAccents from "./ToonAccents";
 import { productMedia } from "./product-media";
+import {
+  heroMotion,
+  resetHeroMotion,
+  resetHeroPointer,
+  setHeroPointer,
+} from "./hero-motion";
 import styles from "./HeroSection.module.css";
 
 export default function HeroSection() {
@@ -19,18 +24,40 @@ export default function HeroSection() {
   const productParallaxRef = useRef<HTMLDivElement>(null);
   const productFrameRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
-  const [dragEnabled, setDragEnabled] = useState(true);
 
   const useIsomorphicLayoutEffect =
     typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
-  useIsomorphicLayoutEffect(() => {
-    const query = window.matchMedia("(max-width: 767px)");
-    const sync = () => setDragEnabled(!query.matches);
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
 
-    sync();
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
+    const handlePointerMove = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+
+      const rect = section.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      setHeroPointer(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        ((event.clientY - rect.top) / rect.height) * 2 - 1
+      );
+    };
+
+    const handlePointerLeave = () => resetHeroPointer();
+
+    section.addEventListener("pointermove", handlePointerMove, {
+      passive: true,
+    });
+    section.addEventListener("pointerleave", handlePointerLeave);
+    window.addEventListener("blur", handlePointerLeave);
+
+    return () => {
+      section.removeEventListener("pointermove", handlePointerMove);
+      section.removeEventListener("pointerleave", handlePointerLeave);
+      window.removeEventListener("blur", handlePointerLeave);
+      resetHeroPointer();
+    };
   }, []);
 
   useIsomorphicLayoutEffect(() => {
@@ -43,6 +70,24 @@ export default function HeroSection() {
     }
 
     gsap.registerPlugin(ScrollTrigger);
+
+    const section = sectionRef.current;
+    if (!section) return;
+
+    const scrollTracker = ScrollTrigger.create({
+      trigger: section,
+      start: "top top",
+      end: "bottom top",
+      onUpdate: (self) => {
+        heroMotion.scrollProgress = self.progress;
+      },
+      onLeave: () => {
+        heroMotion.scrollProgress = 1;
+      },
+      onLeaveBack: () => {
+        heroMotion.scrollProgress = 0;
+      },
+    });
 
     const mm = gsap.matchMedia();
 
@@ -138,16 +183,29 @@ export default function HeroSection() {
       return () => ctx.revert();
     });
 
-    return () => mm.revert();
+    return () => {
+      scrollTracker.kill();
+      mm.revert();
+      resetHeroMotion();
+    };
   }, []);
 
   return (
     <section ref={sectionRef} id="inicio" className={styles.hero}>
       <div className={styles.glowGold} aria-hidden="true" />
       <div className={styles.glowEmber} aria-hidden="true" />
+      <div className={styles.productAura} aria-hidden="true" />
 
       <div ref={watermarkRef} className={styles.watermark} aria-hidden="true">
-        CHORIZO DE POLLO
+        <div className={styles.watermarkTrack}>
+          {[0, 1].map((copy) => (
+            <div key={copy} className={styles.watermarkGroup}>
+              <span>CHORIZO DE POLLO</span>
+              <span>CHORIZO DE POLLO</span>
+              <span>CHORIZO DE POLLO</span>
+            </div>
+          ))}
+        </div>
       </div>
 
       <h1
@@ -179,46 +237,19 @@ export default function HeroSection() {
           <div className={styles.productFloat}>
             <div ref={productParallaxRef} className={styles.productParallax}>
               <div ref={productFrameRef} className={styles.productFrame}>
-                <div id="product-3d-placeholder" className={styles.productSlot}>
+                <div className={styles.productSlot}>
                   <ProductViewer
                     variant="hero"
                     tone="cream"
                     media={productMedia.hero}
                     pointerReactive
-                    dragEnabled={dragEnabled}
                     fill
                   />
-                  <ToonAccents triggerRef={sectionRef} />
                 </div>
               </div>
             </div>
           </div>
         </div>
-
-        <button
-          type="button"
-          className={`${styles.rotateToggle} ${dragEnabled ? styles.rotateActive : ""}`}
-          onClick={() => setDragEnabled((current) => !current)}
-          aria-pressed={dragEnabled}
-          aria-label={`Rotación 3D: ${dragEnabled ? "activada" : "desactivada"}. Toca para ${dragEnabled ? "desactivarla" : "activarla"}.`}
-        >
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path
-              d="M20 12a8 8 0 1 1-2.34-5.66"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-            />
-            <path
-              d="M20 4v4h-4"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          Rotar 3D: {dragEnabled ? "ON" : "OFF"}
-        </button>
       </div>
 
       <div ref={footerRef} className={styles.footer}>

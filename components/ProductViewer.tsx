@@ -20,7 +20,6 @@ type ProductViewerProps = {
   media?: ProductMedia;
   viewIndex?: number;
   pointerReactive?: boolean;
-  dragEnabled?: boolean;
   fill?: boolean;
 };
 
@@ -35,7 +34,6 @@ export default function ProductViewer({
   media,
   viewIndex = 1,
   pointerReactive = false,
-  dragEnabled = true,
   fill = false,
 }: ProductViewerProps) {
   const [mediaFailed, setMediaFailed] = useState(false);
@@ -117,7 +115,6 @@ export default function ProductViewer({
         <HeroModelViewer
           media={media as ProductModelMedia}
           className={styles.mediaLayer}
-          dragEnabled={dragEnabled}
           pointerReactive={pointerReactive}
           onError={() => setMediaFailed(true)}
         />
