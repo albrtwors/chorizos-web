@@ -12,7 +12,10 @@ import { useCart } from "./cart-context";
 import styles from "./FooterCTA.module.css";
 import { buildGeneralWhatsAppUrl } from "./product-data";
 
-const VIDEO_SRC = "/videos/fire_background.mp4";
+const VIDEO_SRC = {
+  desktop: "/videos/fire_background-720.mp4",
+  mobile: "/videos/fire_background-540.mp4",
+} as const;
 const EMAIL = "hola@tresgustavos.com";
 
 const contact = {
@@ -43,7 +46,7 @@ export default function FooterCTA() {
   const { count, openCart } = useCart();
   const [ctaVisible, setCtaVisible] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [loadVideo, setLoadVideo] = useState(false);
+  const [videoSrc, setVideoSrc] = useState<string>();
   const [videoReady, setVideoReady] = useState(false);
   const toastTimer = useRef<number | null>(null);
 
@@ -72,7 +75,12 @@ export default function FooterCTA() {
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
-          setLoadVideo(true);
+          const small =
+            window.matchMedia("(pointer: coarse)").matches ||
+            window.innerWidth < 768;
+          setVideoSrc(
+            small ? VIDEO_SRC.mobile : VIDEO_SRC.desktop
+          );
           observer.disconnect();
         }
       },
@@ -129,6 +137,7 @@ export default function FooterCTA() {
     let targetProgress = 0;
     let scrollEnergy = 0;
     let lastTime = performance.now();
+    let lastSeekTime = 0;
     let fallbackTimer = 0;
 
     const setFloatHidden = (hidden: boolean) => {
@@ -227,13 +236,30 @@ export default function FooterCTA() {
             (targetProgress - 0.12) / (0.9 - 0.12)
           );
           const targetTime = mapped * Math.max(video.duration - 0.05, 0);
-          const currentTime = video.currentTime;
+          const diff = targetTime - video.currentTime;
           const nextTime =
-            currentTime + (targetTime - currentTime) * Math.min(1, dt * 7);
+            video.currentTime + diff * Math.min(1, dt * 6);
 
-          if (Math.abs(nextTime - currentTime) > 0.006) {
+          // Throttle seeks: decoding 1080p frames on every rAF is what causes
+          // lag. Seek only when the drift is visible and the decoder is idle.
+          const seekInterval = 1000 / 30;
+          if (
+            Math.abs(diff) > 0.045 &&
+            (!video.seeking || Math.abs(diff) > 0.35) &&
+            now - lastSeekTime > seekInterval
+          ) {
             try {
-              video.currentTime = nextTime;
+              const fastSeek = (
+                video as HTMLVideoElement & {
+                  fastSeek?: (time: number) => void;
+                }
+              ).fastSeek;
+              if (typeof fastSeek === "function") {
+                fastSeek.call(video, nextTime);
+              } else {
+                video.currentTime = nextTime;
+              }
+              lastSeekTime = now;
             } catch {
               fallbackMode = true;
             }
@@ -452,10 +478,10 @@ export default function FooterCTA() {
               className={`${styles.video} ${
                 videoReady ? styles.videoReady : ""
               }`}
-              src={loadVideo ? VIDEO_SRC : undefined}
+              src={videoSrc}
               muted
               playsInline
-              preload={loadVideo ? "auto" : "none"}
+              preload={videoSrc ? "auto" : "none"}
               onLoadedData={() => setVideoReady(true)}
               onError={() => setVideoReady(false)}
               tabIndex={-1}
