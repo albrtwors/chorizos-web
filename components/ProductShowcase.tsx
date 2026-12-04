@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type PointerEvent } from "react";
+import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import ProductViewer from "./ProductViewer";
@@ -12,30 +12,19 @@ import {
 } from "./product-data";
 import { productMedia } from "./product-media";
 import { useCart } from "./cart-context";
-import {
-  catalogMotion,
-  resetCardMotion,
-  setCardPointer,
-} from "./catalog-motion";
 import styles from "./ProductShowcase.module.css";
 
 function ViewerSlot({
   viewerKey,
   product,
   variant,
-  viewIndex,
-  pointerReactive = false,
 }: {
   viewerKey: string;
   product: Product;
   variant: "showcase" | "card";
-  viewIndex: number;
-  pointerReactive?: boolean;
 }) {
   const media =
-    viewIndex === 2
-      ? productMedia.feature
-      : productMedia.cards[viewerKey] ?? productMedia.feature;
+    productMedia.cards[viewerKey] ?? productMedia.feature;
 
   return (
     <div className={styles.viewerSlot}>
@@ -45,8 +34,6 @@ function ViewerSlot({
         name={product.name}
         weight={product.weight}
         media={media}
-        viewIndex={viewIndex}
-        pointerReactive={pointerReactive}
         fill
       />
     </div>
@@ -122,25 +109,6 @@ export default function ProductShowcase() {
     const section = sectionRef.current;
     if (!section) return;
 
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-
-    const tracker = ScrollTrigger.create({
-      trigger: section,
-      start: "top bottom",
-      end: "bottom top",
-      onUpdate: (self) => {
-        catalogMotion.progress = reduceMotion ? 0 : self.progress;
-      },
-      onLeave: () => {
-        catalogMotion.progress = reduceMotion ? 0 : 1;
-      },
-      onLeaveBack: () => {
-        catalogMotion.progress = 0;
-      },
-    });
-
     const mm = gsap.matchMedia();
 
     mm.add("(prefers-reduced-motion: no-preference)", () => {
@@ -187,29 +155,9 @@ export default function ProductShowcase() {
     });
 
     return () => {
-      tracker.kill();
       mm.revert();
-      resetCardMotion();
     };
   }, []);
-
-  const handlePointerMove =
-    (index: number) => (event: PointerEvent<HTMLDivElement>) => {
-      if (event.pointerType === "touch") return;
-      const rect = event.currentTarget.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-
-      setCardPointer(
-        index,
-        ((event.clientX - rect.left) / rect.width) * 2 - 1,
-        -(((event.clientY - rect.top) / rect.height) * 2 - 1),
-        1
-      );
-    };
-
-  const handlePointerLeave = (index: number) => () => {
-    setCardPointer(index, 0, 0, 0);
-  };
 
   return (
     <section
@@ -254,8 +202,6 @@ export default function ProductShowcase() {
           <article
             data-catalog-card
             className={`${styles.card} ${styles.featureCard}`}
-            onPointerMove={handlePointerMove(2)}
-            onPointerLeave={handlePointerLeave(2)}
           >
             <div className={styles.featureViewer}>
               <span className={styles.cardIndex} aria-hidden="true">
@@ -267,8 +213,6 @@ export default function ProductShowcase() {
                   viewerKey="feature"
                   product={featuredProduct}
                   variant="showcase"
-                  viewIndex={2}
-                  pointerReactive
                 />
               </div>
             </div>
@@ -304,50 +248,42 @@ export default function ProductShowcase() {
             </div>
           </article>
 
-          {products.map((product) => {
-            const viewIndex = Number(product.index) + 1;
-
-            return (
-              <article
-                key={product.index}
-                data-catalog-card
-                className={`${styles.card} ${styles.productCard}`}
-                onPointerMove={handlePointerMove(viewIndex)}
-                onPointerLeave={handlePointerLeave(viewIndex)}
-              >
-                <div className={styles.packStage}>
-                  <span className={styles.cardIndex} aria-hidden="true">
-                    {product.index}
-                  </span>
-                  <div className={styles.pack}>
-                    <ViewerSlot
-                      viewerKey={product.index}
-                      product={product}
-                      variant="card"
-                      viewIndex={viewIndex}
-                      pointerReactive
-                    />
-                  </div>
+          {products.map((product) => (
+            <article
+              key={product.index}
+              data-catalog-card
+              className={`${styles.card} ${styles.productCard}`}
+            >
+              <div className={styles.packStage}>
+                <span className={styles.cardIndex} aria-hidden="true">
+                  {product.index}
+                </span>
+                <div className={styles.pack}>
+                  <ViewerSlot
+                    viewerKey={product.index}
+                    product={product}
+                    variant="card"
+                  />
                 </div>
+              </div>
 
-                <div className={styles.productInfo}>
-                  <div className={styles.productRow}>
-                    <h3>{product.name}</h3>
-                  </div>
-                  <PriceRow product={product} />
-                  <p>{product.note}</p>
-                  <ul className={styles.chips}>
-                    {product.ingredients.map((ingredient) => (
-                      <li key={ingredient}>{ingredient}</li>
-                    ))}
-                  </ul>
-                  <div className={styles.orderRow}>
-                    <AddToCart product={product} className={styles.cardOrder} />
-                  </div>
+              <div className={styles.productInfo}>
+                <div className={styles.productRow}>
+                  <h3>{product.name}</h3>
                 </div>
-              </article>
-            );
-          })}
+                <PriceRow product={product} />
+                <p>{product.note}</p>
+                <ul className={styles.chips}>
+                  {product.ingredients.map((ingredient) => (
+                    <li key={ingredient}>{ingredient}</li>
+                  ))}
+                </ul>
+                <div className={styles.orderRow}>
+                  <AddToCart product={product} className={styles.cardOrder} />
+                </div>
+              </div>
+            </article>
+          ))}
 
           <article
             data-catalog-card

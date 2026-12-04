@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import HeroModelViewer from "./HeroModelViewer";
-import ModelViewer from "./ModelViewer";
 import type { ProductMedia, ProductModelMedia } from "./product-media";
 import styles from "./ProductViewer.module.css";
 
@@ -18,7 +17,6 @@ type ProductViewerProps = {
   kicker?: string;
   subline?: string;
   media?: ProductMedia;
-  viewIndex?: number;
   pointerReactive?: boolean;
   fill?: boolean;
 };
@@ -32,7 +30,6 @@ export default function ProductViewer({
   kicker = "Línea premium",
   subline = "Parrilla · Artesanal",
   media,
-  viewIndex = 1,
   pointerReactive = false,
   fill = false,
 }: ProductViewerProps) {
@@ -43,48 +40,55 @@ export default function ProductViewer({
   }, [media]);
 
   const showPlaceholder = !media || media.type === "placeholder" || mediaFailed;
-  const style = {
+  const placeholderStyle = {
     "--rx": "-7deg",
     "--ry": "-18deg",
   } as CSSProperties;
+  const imageStyle = {
+    "--rx": "-2deg",
+    "--ry": "-6deg",
+    "--rz": "-1.5deg",
+  } as CSSProperties;
+
+  const renderPlaceholder = (): ReactNode => (
+    <div className={styles.package} style={placeholderStyle}>
+      <div className={styles.back} aria-hidden="true" />
+
+      <div className={styles.face}>
+        <span className={styles.crimpTop} aria-hidden="true" />
+
+        <div className={styles.topRow}>
+          <span className={styles.monogram}>TG</span>
+          <span className={styles.brandName}>TRES GUSTAVOS</span>
+        </div>
+
+        <div className={styles.copy}>
+          <span className={styles.kicker}>{kicker}</span>
+          <strong className={styles.name}>{name}</strong>
+          <span className={styles.rule} aria-hidden="true" />
+          <span className={styles.subline}>{subline}</span>
+        </div>
+
+        <div className={styles.badge} aria-hidden="true">
+          <span className={styles.badgeBig}>100%</span>
+          <span className={styles.badgeSmall}>POLLO</span>
+        </div>
+
+        <div className={styles.bottomRow}>
+          <span className={styles.origin}>HECHO EN MARACAY</span>
+          <span className={styles.weight}>{weight}</span>
+        </div>
+
+        <span className={styles.crimpBottom} aria-hidden="true" />
+        <span className={styles.gloss} aria-hidden="true" />
+        <span className={styles.shade} aria-hidden="true" />
+      </div>
+    </div>
+  );
 
   const renderMedia = () => {
     if (showPlaceholder) {
-      return (
-        <div className={styles.package} style={style}>
-          <div className={styles.back} aria-hidden="true" />
-
-          <div className={styles.face}>
-            <span className={styles.crimpTop} aria-hidden="true" />
-
-            <div className={styles.topRow}>
-              <span className={styles.monogram}>TG</span>
-              <span className={styles.brandName}>TRES GUSTAVOS</span>
-            </div>
-
-            <div className={styles.copy}>
-              <span className={styles.kicker}>{kicker}</span>
-              <strong className={styles.name}>{name}</strong>
-              <span className={styles.rule} aria-hidden="true" />
-              <span className={styles.subline}>{subline}</span>
-            </div>
-
-            <div className={styles.badge} aria-hidden="true">
-              <span className={styles.badgeBig}>100%</span>
-              <span className={styles.badgeSmall}>POLLO</span>
-            </div>
-
-            <div className={styles.bottomRow}>
-              <span className={styles.origin}>HECHO EN MARACAY</span>
-              <span className={styles.weight}>{weight}</span>
-            </div>
-
-            <span className={styles.crimpBottom} aria-hidden="true" />
-            <span className={styles.gloss} aria-hidden="true" />
-            <span className={styles.shade} aria-hidden="true" />
-          </div>
-        </div>
-      );
+      return renderPlaceholder();
     }
 
     if (media.type === "image") {
@@ -93,7 +97,7 @@ export default function ProductViewer({
           className={styles.imageFrame}
           style={
             {
-              ...style,
+              ...imageStyle,
               "--media-fit": media.fit ?? "contain",
               "--media-position": media.position ?? "center",
             } as CSSProperties
@@ -103,6 +107,10 @@ export default function ProductViewer({
             src={media.src}
             alt={media.alt ?? name}
             className={styles.image}
+            width={326}
+            height={398}
+            loading="lazy"
+            decoding="async"
             draggable={false}
             onError={() => setMediaFailed(true)}
           />
@@ -121,15 +129,10 @@ export default function ProductViewer({
       );
     }
 
-    return (
-      <ModelViewer
-        media={media as ProductModelMedia}
-        className={styles.mediaLayer}
-        viewIndex={viewIndex}
-        pointerReactive={pointerReactive}
-        onError={() => setMediaFailed(true)}
-      />
-    );
+    // Catalog cards are intentionally image-only for now. If a model is
+    // supplied by mistake, fall back to the branded static pack instead of
+    // mounting another WebGL view.
+    return renderPlaceholder();
   };
 
   return (
