@@ -32,11 +32,21 @@ export default function HeroSection() {
     const section = sectionRef.current;
     if (!section) return;
 
+    // Cache the section rect and refresh it on resize/scroll instead of
+    // forcing a layout read on every pointermove.
+    const rectRef = { current: null as DOMRect | null };
+    const refreshRect = () => {
+      rectRef.current = section.getBoundingClientRect();
+    };
+    refreshRect();
+    window.addEventListener("resize", refreshRect);
+    section.addEventListener("scroll", refreshRect, { passive: true });
+
     const handlePointerMove = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
 
-      const rect = section.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
+      const rect = rectRef.current;
+      if (!rect || !rect.width || !rect.height) return;
 
       setHeroPointer(
         ((event.clientX - rect.left) / rect.width) * 2 - 1,
@@ -56,6 +66,8 @@ export default function HeroSection() {
       section.removeEventListener("pointermove", handlePointerMove);
       section.removeEventListener("pointerleave", handlePointerLeave);
       window.removeEventListener("blur", handlePointerLeave);
+      window.removeEventListener("resize", refreshRect);
+      section.removeEventListener("scroll", refreshRect);
       resetHeroPointer();
     };
   }, []);

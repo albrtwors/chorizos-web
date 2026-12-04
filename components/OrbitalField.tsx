@@ -5,9 +5,12 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { sampleHeroScrollEnergy } from "./hero-motion";
 
-const PARTICLE_COUNT = 140;
-const PEPPER_COUNT = 16;
-const LEAF_COUNT = 9;
+const FULL_PARTICLE_COUNT = 96;
+const LITE_PARTICLE_COUNT = 36;
+const FULL_PEPPER_COUNT = 12;
+const LITE_PEPPER_COUNT = 5;
+const FULL_LEAF_COUNT = 6;
+const LITE_LEAF_COUNT = 3;
 
 const orbitalVertexShader = /* glsl */ `
   uniform float uTime;
@@ -114,19 +117,19 @@ function pick<T>(random: () => number, list: T[]) {
   return list[Math.floor(random() * list.length)];
 }
 
-function buildParticleGeometry() {
+function buildParticleGeometry(count: number) {
   const random = mulberry32(0x5f3759df);
 
-  const positions = new Float32Array(PARTICLE_COUNT * 3);
-  const orbits = new Float32Array(PARTICLE_COUNT * 3);
-  const colors = new Float32Array(PARTICLE_COUNT * 3);
-  const speeds = new Float32Array(PARTICLE_COUNT);
-  const phases = new Float32Array(PARTICLE_COUNT);
-  const seeds = new Float32Array(PARTICLE_COUNT);
-  const sizes = new Float32Array(PARTICLE_COUNT);
-  const kinds = new Float32Array(PARTICLE_COUNT);
+  const positions = new Float32Array(count * 3);
+  const orbits = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const speeds = new Float32Array(count);
+  const phases = new Float32Array(count);
+  const seeds = new Float32Array(count);
+  const sizes = new Float32Array(count);
+  const kinds = new Float32Array(count);
 
-  for (let index = 0; index < PARTICLE_COUNT; index += 1) {
+  for (let index = 0; index < count; index += 1) {
     const isSpark = random() > 0.72;
     const color = new THREE.Color(
       pick(random, isSpark ? SPARK_PALETTE : EMBER_PALETTE)
@@ -241,20 +244,31 @@ function updateSpices(
  * on inclined, multi-speed ellipses. Particles sit at real 3D depths, so some
  * pass in front of the package and others disappear behind it.
  */
-export default function OrbitalField() {
+export default function OrbitalField({
+  quality = "full",
+}: {
+  quality?: "full" | "lite";
+}) {
+  const lite = quality === "lite";
+  const particleCount = lite ? LITE_PARTICLE_COUNT : FULL_PARTICLE_COUNT;
+  const pepperCount = lite ? LITE_PEPPER_COUNT : FULL_PEPPER_COUNT;
+  const leafCount = lite ? LITE_LEAF_COUNT : FULL_LEAF_COUNT;
   const pepperRef = useRef<THREE.InstancedMesh>(null);
   const leafRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
-  const geometry = useMemo(buildParticleGeometry, []);
+  const geometry = useMemo(
+    () => buildParticleGeometry(particleCount),
+    [particleCount]
+  );
   useEffect(() => () => geometry.dispose(), [geometry]);
 
   const pepperOrbits = useMemo(
-    () => buildSpiceOrbits(mulberry32(0x1f3a5c7d), PEPPER_COUNT, "pepper"),
+    () => buildSpiceOrbits(mulberry32(0x1f3a5c7d), pepperCount, "pepper"),
     []
   );
   const leafOrbits = useMemo(
-    () => buildSpiceOrbits(mulberry32(0x7a1c2e9b), LEAF_COUNT, "leaf"),
+    () => buildSpiceOrbits(mulberry32(0x7a1c2e9b), leafCount, "leaf"),
     []
   );
 
@@ -298,7 +312,7 @@ export default function OrbitalField() {
 
   return (
     <group>
-      <points geometry={geometry} frustumCulled={false}>
+      <points geometry={geometry}>
         <shaderMaterial
           uniforms={uniforms}
           vertexShader={orbitalVertexShader}
@@ -312,8 +326,7 @@ export default function OrbitalField() {
 
       <instancedMesh
         ref={pepperRef}
-        args={[undefined, undefined, PEPPER_COUNT]}
-        frustumCulled={false}
+        args={[undefined, undefined, pepperCount]}
       >
         <icosahedronGeometry args={[1, 0]} />
         <meshStandardMaterial
@@ -327,8 +340,7 @@ export default function OrbitalField() {
 
       <instancedMesh
         ref={leafRef}
-        args={[undefined, undefined, LEAF_COUNT]}
-        frustumCulled={false}
+        args={[undefined, undefined, leafCount]}
       >
         <sphereGeometry args={[1, 6, 4]} />
         <meshStandardMaterial

@@ -1,13 +1,7 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import {
-  Center,
-  Environment,
-  Lightformer,
-  useGLTF,
-  View,
-} from "@react-three/drei";
+import { Center, Environment, Lightformer, useGLTF } from "@react-three/drei";
 import {
   Component,
   Suspense,
@@ -17,20 +11,11 @@ import {
   type ReactNode,
 } from "react";
 import * as THREE from "three";
-import { catalogMotion, getCardPointer } from "./catalog-motion";
 import { heroMotion, sampleHeroScrollEnergy } from "./hero-motion";
+import type { HeroQuality } from "./hero-quality";
 import type { ProductModelMedia } from "./product-media";
-import { viewPointer } from "./view-pointer";
 
 useGLTF.setDecoderPath("/draco/");
-
-type ModelViewerProps = {
-  media: ProductModelMedia;
-  className?: string;
-  viewIndex?: number;
-  pointerReactive?: boolean;
-  onError?: () => void;
-};
 
 class ModelBoundary extends Component<
   { children: ReactNode; onError: () => void },
@@ -56,15 +41,14 @@ export function ModelScene({
   autoRotate,
   pointerReactive,
   scrollReactive = false,
-  interactionIndex,
+  quality = "full",
   onReady,
 }: {
   media: ProductModelMedia;
   autoRotate: boolean;
   pointerReactive: boolean;
   scrollReactive?: boolean;
-  /** Catalog cards share pointer state keyed by this index. */
-  interactionIndex?: number;
+  quality?: HeroQuality;
   onReady?: () => void;
 }) {
   const groupRef = useRef<THREE.Group>(null);
@@ -82,14 +66,44 @@ export function ModelScene({
 
     clone.scale.setScalar(scale);
     clone.traverse((child) => {
-      if (child instanceof THREE.Mesh) {
-        child.castShadow = false;
-        child.receiveShadow = false;
+      if (!(child instanceof THREE.Mesh)) return;
+      child.castShadow = false;
+      child.receiveShadow = false;
+
+      // Transmission is expensive (extra render pass). On low-end devices we
+      // downgrade the plastic wrapper to a clear coated material and keep the
+      // rest of the model intact.
+      if (quality === "lite") {
+        const apply = (mat: THREE.Material) => {
+          const physical = mat as THREE.MeshPhysicalMaterial & {
+            transmission?: number;
+            specularIntensity?: number;
+          };
+          if (!("transmission" in physical) || !physical.transmission) return mat;
+          const next = physical.clone() as THREE.MeshPhysicalMaterial & {
+            transmission?: number;
+            specularIntensity?: number;
+          };
+          next.transmission = 0;
+          next.thickness = 0;
+          next.ior = 1.2;
+          next.opacity = Math.max(0.45, physical.opacity ?? 1);
+          next.transparent = true;
+          next.roughness = Math.min(0.25, physical.roughness ?? 0.15);
+          next.metalness = 0;
+          next.envMapIntensity = 0.8;
+          next.specularIntensity = 0.7;
+          next.needsUpdate = true;
+          return next;
+        };
+        child.material = Array.isArray(child.material)
+          ? child.material.map(apply)
+          : apply(child.material);
       }
     });
 
     return clone;
-  }, [media.displayScale, scene]);
+  }, [media.displayScale, quality, scene]);
 
   useEffect(() => {
     onReady?.();
@@ -105,18 +119,8 @@ export function ModelScene({
       ? sampleHeroScrollEnergy(state.clock.elapsedTime, delta)
       : 0;
     const progress = scrollReactive ? heroMotion.scrollProgress : 0;
-    const isCard = interactionIndex !== undefined;
-    const card = isCard ? getCardPointer(interactionIndex) : null;
-    const pointerX = scrollReactive
-      ? heroMotion.pointerX
-      : card
-        ? card.x
-        : viewPointer.x;
-    const pointerY = scrollReactive
-      ? heroMotion.pointerY
-      : card
-        ? card.y
-        : viewPointer.y;
+    const pointerX = heroMotion.pointerX;
+    const pointerY = heroMotion.pointerY;
 
     if (autoRotate) {
       const baseSpeed = media.rotationSpeed ?? 0.14;
@@ -132,11 +136,7 @@ export function ModelScene({
     // Cards turn their face toward the cursor; the hero keeps its original
     // "look around" response.
     const targetY = pointerReactive
-      ? THREE.MathUtils.clamp(
-          pointerX * (isCard ? 0.26 : 0.32),
-          -0.3,
-          0.3
-        )
+      ? THREE.MathUtils.clamp(pointerX * 0.32, -0.3, 0.3)
       : 0;
 
     const tiltEase = 1 - Math.exp(-(scrollReactive ? 4.5 : 3) * step);
@@ -156,16 +156,8 @@ export function ModelScene({
       Math.sin(elapsed * 1.6 + 0.8) * 0.018;
     const positionEase = 1 - Math.exp(-5 * step);
 
-    // Catalog cards stay mostly front-facing: a slow idle sway plus a subtle
-    // scroll-linked yaw keeps them alive without hiding the product.
-    const scrollYaw = isCard ? catalogMotion.progress * 0.24 : 0;
-    const idleSway = isCard
-      ? Math.sin(elapsed * 0.45 + (interactionIndex ?? 0)) * 0.025
-      : 0;
-
     group.rotation.x = tiltRef.current.x;
-    group.rotation.y =
-      spinRef.current + tiltRef.current.y + scrollYaw + idleSway;
+    group.rotation.y = spinRef.current + tiltRef.current.y;
     group.rotation.z =
       Math.sin(elapsed * 0.45) * 0.012 + pointerX * 0.02;
     group.position.x = THREE.MathUtils.lerp(
@@ -179,9 +171,7 @@ export function ModelScene({
       positionEase
     );
 
-    const hoverScale = card ? card.hover * 0.04 : 0;
-    const targetScale =
-      (isCard ? 1 : 1 + energy * 0.02 + progress * 0.012) + hoverScale;
+    const targetScale = 1 + energy * 0.02 + progress * 0.012;
     group.scale.setScalar(
       THREE.MathUtils.lerp(group.scale.x, targetScale, positionEase)
     );
@@ -203,55 +193,65 @@ export function ModelScene({
           <hemisphereLight args={["#ffe2b0", "#1c0d05", 0.45]} />
           <directionalLight
             position={[-4.5, 3.5, -5]}
-            intensity={2.6}
+            intensity={2.1}
             color="#ffb347"
           />
-          <directionalLight
-            position={[5, -2.5, 3]}
-            intensity={0.9}
-            color="#d9381e"
-          />
-          <directionalLight
-            position={[2.5, 4.5, 6]}
-            intensity={1.2}
-            color="#fff5e4"
-          />
+          {quality === "full" ? (
+            <>
+              <directionalLight
+                position={[5, -2.5, 3]}
+                intensity={0.9}
+                color="#d9381e"
+              />
+              <directionalLight
+                position={[2.5, 4.5, 6]}
+                intensity={1.2}
+                color="#fff5e4"
+              />
 
-          <Environment resolution={64} frames={1}>
-            <Lightformer
-              form="rect"
-              intensity={2}
-              color="#ffd08a"
-              position={[0, 2.5, -5]}
-              scale={[10, 6, 1]}
+              <Environment resolution={48} frames={1}>
+                <Lightformer
+                  form="rect"
+                  intensity={2}
+                  color="#ffd08a"
+                  position={[0, 2.5, -5]}
+                  scale={[10, 6, 1]}
+                />
+                <Lightformer
+                  form="rect"
+                  intensity={1.2}
+                  color="#fff3df"
+                  position={[-6, 1, 3]}
+                  scale={[4, 8, 1]}
+                />
+                <Lightformer
+                  form="rect"
+                  intensity={1.1}
+                  color="#ff7a2e"
+                  position={[6, -1, 2]}
+                  scale={[4, 6, 1]}
+                />
+                <Lightformer
+                  form="ring"
+                  intensity={1.6}
+                  color="#fff0c4"
+                  position={[0, 4, 2]}
+                  scale={3}
+                />
+              </Environment>
+            </>
+          ) : (
+            <directionalLight
+              position={[3, -1, 5]}
+              intensity={0.9}
+              color="#fff5e4"
             />
-            <Lightformer
-              form="rect"
-              intensity={1.2}
-              color="#fff3df"
-              position={[-6, 1, 3]}
-              scale={[4, 8, 1]}
-            />
-            <Lightformer
-              form="rect"
-              intensity={1.1}
-              color="#ff7a2e"
-              position={[6, -1, 2]}
-              scale={[4, 6, 1]}
-            />
-            <Lightformer
-              form="ring"
-              intensity={1.6}
-              color="#fff0c4"
-              position={[0, 4, 2]}
-              scale={3}
-            />
-          </Environment>
+          )}
         </>
       )}
 
       <group ref={groupRef} rotation={[-0.04, media.rotationY ?? 0, 0]}>
-        <Center>
+        <Center precise={false}>
           <primitive object={model} />
         </Center>
       </group>
@@ -270,31 +270,5 @@ export function ModelFallback({
     <Suspense fallback={null}>
       <ModelBoundary onError={() => onError?.()}>{children}</ModelBoundary>
     </Suspense>
-  );
-}
-
-export default function ModelViewer({
-  media,
-  className,
-  viewIndex = 1,
-  pointerReactive = false,
-  onError,
-}: ModelViewerProps) {
-  return (
-    <View
-      id={`model-view-${viewIndex}`}
-      index={viewIndex}
-      className={className}
-      style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
-    >
-      <ModelFallback onError={onError}>
-        <ModelScene
-          media={media}
-          autoRotate={Boolean(media.autoRotate)}
-          pointerReactive={pointerReactive}
-          interactionIndex={pointerReactive ? viewIndex : undefined}
-        />
-      </ModelFallback>
-    </View>
   );
 }

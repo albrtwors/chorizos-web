@@ -106,3 +106,47 @@
     transform: scale(1.25);
   }
 }
+
+/* Low-end devices get the branded static pack with no WebGL context at all. */
+.staticFrame {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  animation: staticReveal 0.8s var(--ease-organic) forwards;
+}
+
+.staticImage {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: scale(0.98);
+  filter: drop-shadow(0 26px 46px rgba(0, 0, 0, 0.5));
+  animation: staticFloat 8s ease-in-out infinite;
+}
+
+@keyframes staticReveal {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes staticFloat {
+  0%,
+  100% {
+    transform: translateY(0) scale(0.98) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-10px) scale(1) rotate(1deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staticFrame,
+  .staticImage {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
