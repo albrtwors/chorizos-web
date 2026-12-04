@@ -154,7 +154,9 @@ export default function HeroModelViewer({
                 quality={quality}
                 onReady={handleReady}
               />
-              <OrbitalField quality={lite ? "lite" : "full"} />
+              {/* Flying particles only run on the full tier; mobile and
+                  low-resource devices skip them to cut per-frame cost. */}
+              {quality === "full" && <OrbitalField />}
             </ModelFallback>
           </Canvas>
         </div>
