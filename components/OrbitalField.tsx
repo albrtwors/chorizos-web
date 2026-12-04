@@ -5,9 +5,12 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { sampleHeroScrollEnergy } from "./hero-motion";
 
-const PARTICLE_COUNT = 96;
-const PEPPER_COUNT = 12;
-const LEAF_COUNT = 6;
+const FULL_PARTICLE_COUNT = 96;
+const LITE_PARTICLE_COUNT = 36;
+const FULL_PEPPER_COUNT = 12;
+const LITE_PEPPER_COUNT = 5;
+const FULL_LEAF_COUNT = 6;
+const LITE_LEAF_COUNT = 3;
 
 const orbitalVertexShader = /* glsl */ `
   uniform float uTime;
@@ -241,23 +244,31 @@ function updateSpices(
  * on inclined, multi-speed ellipses. Particles sit at real 3D depths, so some
  * pass in front of the package and others disappear behind it.
  */
-export default function OrbitalField() {
-  const particleCount = PARTICLE_COUNT;
-  const pepperCount = PEPPER_COUNT;
-  const leafCount = LEAF_COUNT;
+export default function OrbitalField({
+  quality = "full",
+}: {
+  quality?: "full" | "lite";
+}) {
+  const lite = quality === "lite";
+  const particleCount = lite ? LITE_PARTICLE_COUNT : FULL_PARTICLE_COUNT;
+  const pepperCount = lite ? LITE_PEPPER_COUNT : FULL_PEPPER_COUNT;
+  const leafCount = lite ? LITE_LEAF_COUNT : FULL_LEAF_COUNT;
   const pepperRef = useRef<THREE.InstancedMesh>(null);
   const leafRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
-  const geometry = useMemo(() => buildParticleGeometry(particleCount), []);
+  const geometry = useMemo(
+    () => buildParticleGeometry(particleCount),
+    [particleCount]
+  );
   useEffect(() => () => geometry.dispose(), [geometry]);
 
   const pepperOrbits = useMemo(
-    () => buildSpiceOrbits(mulberry32(0x1f3a5c7d), PEPPER_COUNT, "pepper"),
+    () => buildSpiceOrbits(mulberry32(0x1f3a5c7d), pepperCount, "pepper"),
     []
   );
   const leafOrbits = useMemo(
-    () => buildSpiceOrbits(mulberry32(0x7a1c2e9b), LEAF_COUNT, "leaf"),
+    () => buildSpiceOrbits(mulberry32(0x7a1c2e9b), leafCount, "leaf"),
     []
   );
 
