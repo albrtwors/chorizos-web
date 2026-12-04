@@ -32,8 +32,6 @@ export default function HeroSection() {
     const section = sectionRef.current;
     if (!section) return;
 
-    // Cache the section rect and refresh it on resize/scroll instead of
-    // forcing a layout read on every pointermove.
     const rectRef = { current: null as DOMRect | null };
     const refreshRect = () => {
       rectRef.current = section.getBoundingClientRect();
@@ -78,7 +76,7 @@ export default function HeroSection() {
     ).matches;
 
     if (reduceMotion && productFrameRef.current) {
-      gsap.set(productFrameRef.current, { scale: 1, x: 0, y: 0 });
+      gsap.set(productFrameRef.current, { scale: 1, x: 0, y: 0, rotate: 0 });
     }
 
     gsap.registerPlugin(ScrollTrigger);
@@ -111,8 +109,15 @@ export default function HeroSection() {
 
         const frame = productFrameRef.current;
         if (frame) {
-          gsap.set(frame, { scale: 1, x: 0, y: 0 });
+          gsap.set(frame, { scale: 1, x: 0, y: 0, rotate: 0 });
         }
+        if (productIntroRef.current) {
+          gsap.set(productIntroRef.current, { rotate: 0 });
+        }
+        if (productParallaxRef.current) {
+          gsap.set(productParallaxRef.current, { rotate: 0 });
+        }
+
         const intro = gsap.timeline({
           defaults: { ease: "power4.out" },
           delay: 0.15,
@@ -132,6 +137,7 @@ export default function HeroSection() {
             productIntroRef.current,
             {
               y: 70,
+              rotate: 0,
               opacity: 0,
               duration: 1.6,
             },
@@ -176,13 +182,13 @@ export default function HeroSection() {
 
         gsap.to(productParallaxRef.current, {
           yPercent: 18,
-          rotate: 2.5,
+          rotate: 0,
           ease: "none",
           scrollTrigger: scrollSettings,
         });
 
         gsap.to(productIntroRef.current, {
-          rotate: -7,
+          rotate: 0,
           yPercent: -8,
           ease: "none",
           scrollTrigger: {
