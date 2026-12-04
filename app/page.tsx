@@ -21,7 +21,6 @@ export default function Home() {
           variant="dip"
         />
         <ProductShowcase />
-        <CurveTransition from="var(--cream)" to="var(--ink)" />
         <FooterCTA />
       </main>
     </>

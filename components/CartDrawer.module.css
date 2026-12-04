@@ -570,6 +570,9 @@
   color: var(--bone);
   box-shadow: 0 22px 48px rgba(0, 0, 0, 0.32);
   animation: floatIn 0.5s var(--ease-organic) both;
+  transition:
+    opacity 0.45s var(--ease-organic),
+    transform 0.45s var(--ease-organic);
 }
 
 .floatingIcon {
@@ -646,6 +649,15 @@
     opacity: 1;
     transform: translateY(0) scale(1);
   }
+}
+
+/* The closing CTA already offers a prominent order button, so the floating
+   cart steps aside while that reveal is on screen. */
+:global(html[data-closing-cta="true"]) .floating {
+  animation: none;
+  opacity: 0;
+  transform: translateY(14px) scale(0.96);
+  pointer-events: none;
 }
 
 @media (max-width: 520px) {
