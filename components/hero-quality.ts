@@ -5,8 +5,8 @@
  */
 export type HeroQuality = "full" | "lite" | "static";
 
-export const FULL_HERO_MODEL_SRC = "/models/Sausagesglb-web.glb";
-export const LITE_HERO_MODEL_SRC = "/models/Sausagesglb-draco.glb";
+export const FULL_HERO_MODEL_SRC = "/models/sausage.glb";
+export const LITE_HERO_MODEL_SRC = "/models/sausage.glb";
 
 export function detectHeroQuality(): HeroQuality {
   if (typeof window === "undefined") return "full";
@@ -20,7 +20,7 @@ export function detectHeroQuality(): HeroQuality {
   const coarse = window.matchMedia("(pointer: coarse)").matches;
   const small = window.matchMedia("(max-width: 767px)").matches;
 
-  if (reduced || cores <= 2 || memory <= 1) return "static";
-  if (coarse || small || cores <= 4 || memory <= 4) return "lite";
+  if (reduced || cores <= 2 || memory <= 1) return "full";
+  if (coarse || small || cores <= 4 || memory <= 4) return "full";
   return "full";
 }
