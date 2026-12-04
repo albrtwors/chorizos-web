@@ -17,11 +17,11 @@ export default function Home() {
         <AttributesScroll />
         <CurveTransition
           from="var(--bone)"
-          to="var(--sand)"
+          to="var(--cream)"
           variant="dip"
         />
         <ProductShowcase />
-        <CurveTransition from="var(--sand)" to="var(--ink)" />
+        <CurveTransition from="var(--cream)" to="var(--ink)" />
         <FooterCTA />
       </main>
     </>

@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo_Black, Manrope } from "next/font/google";
 import SmoothScroll from "@/components/SmoothScroll";
+import { CartProvider } from "@/components/cart-context";
+import CartDrawer, { CartFloatingButton } from "@/components/CartDrawer";
 import "./globals.css";
 
 const display = Archivo_Black({
@@ -51,8 +53,12 @@ export default function RootLayout({
   return (
     <html lang="es" className={`${display.variable} ${body.variable}`}>
       <body>
-        <SmoothScroll />
-        {children}
+        <CartProvider>
+          <SmoothScroll />
+          {children}
+          <CartFloatingButton />
+          <CartDrawer />
+        </CartProvider>
       </body>
     </html>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, type PointerEvent } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import ProductViewer from "./ProductViewer";
@@ -8,10 +8,15 @@ import {
   featuredProduct,
   products,
   buildCatalogWhatsAppUrl,
-  buildProductWhatsAppUrl,
   type Product,
 } from "./product-data";
 import { productMedia } from "./product-media";
+import { useCart } from "./cart-context";
+import {
+  catalogMotion,
+  resetCardMotion,
+  setCardPointer,
+} from "./catalog-motion";
 import styles from "./ProductShowcase.module.css";
 
 function ViewerSlot({
@@ -19,11 +24,13 @@ function ViewerSlot({
   product,
   variant,
   viewIndex,
+  pointerReactive = false,
 }: {
   viewerKey: string;
   product: Product;
   variant: "showcase" | "card";
   viewIndex: number;
+  pointerReactive?: boolean;
 }) {
   const media =
     viewIndex === 2
@@ -39,80 +46,100 @@ function ViewerSlot({
         weight={product.weight}
         media={media}
         viewIndex={viewIndex}
+        pointerReactive={pointerReactive}
         fill
       />
     </div>
   );
 }
 
-function PriceBadge({ product }: { product: Product }) {
+function PriceRow({ product }: { product: Product }) {
   return (
-    <span className={`${styles.priceBadge} inline-flex items-center`}>
-      Ref. ${product.price} · {product.weight}
-    </span>
+    <div className={styles.priceRow}>
+      <span className={styles.priceRef}>
+        Ref. <strong>${product.price}</strong>
+      </span>
+      <span className={styles.priceWeight}>{product.weight}</span>
+    </div>
   );
 }
 
-function OrderButton({
+function AddToCart({
   product,
   className,
 }: {
   product: Product;
   className?: string;
 }) {
+  const { add, increment, decrement, quantityFor } = useCart();
+  const quantity = quantityFor(product.index);
+
+  if (quantity === 0) {
+    return (
+      <button
+        type="button"
+        className={`${styles.addBtn} ${className ?? ""}`}
+        onClick={() => add(product)}
+        aria-label={`Agregar ${product.name} al pedido`}
+      >
+        Agregar al pedido
+        <span aria-hidden="true">+</span>
+      </button>
+    );
+  }
+
   return (
-    <a
-      href={buildProductWhatsAppUrl(product)}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={`${styles.orderBtn} ${className ?? ""}`}
+    <div
+      className={`${styles.quantity} ${className ?? ""}`}
+      role="group"
+      aria-label={`Cantidad de ${product.name}`}
     >
-      Pedir por WhatsApp
-      <span aria-hidden="true">↗</span>
-    </a>
+      <button
+        type="button"
+        onClick={() => decrement(product.index)}
+        aria-label={`Quitar un paquete de ${product.name}`}
+      >
+        −
+      </button>
+      <span aria-live="polite">{quantity}</span>
+      <button
+        type="button"
+        onClick={() => increment(product.index)}
+        aria-label={`Agregar un paquete de ${product.name}`}
+      >
+        +
+      </button>
+    </div>
   );
 }
 
 export default function ProductShowcase() {
   const sectionRef = useRef<HTMLElement>(null);
-  const viewportRef = useRef<HTMLDivElement>(null);
-  const horizontalRef = useRef<ScrollTrigger | null>(null);
-  const distanceRef = useRef(0);
-
-  const [progress, setProgress] = useState(0);
-  const [atStart, setAtStart] = useState(true);
-  const [atEnd, setAtEnd] = useState(false);
-
-  const updateProgress = useCallback(() => {
-    if (horizontalRef.current) return;
-
-    const viewport = viewportRef.current;
-    if (!viewport) return;
-
-    const max = viewport.scrollWidth - viewport.clientWidth;
-    const next = max > 0 ? viewport.scrollLeft / max : 0;
-
-    setProgress(Math.min(Math.max(next, 0), 1));
-    setAtStart(viewport.scrollLeft <= 8);
-    setAtEnd(max <= 8 || viewport.scrollLeft >= max - 8);
-  }, []);
-
-  useEffect(() => {
-    const viewport = viewportRef.current;
-    if (!viewport) return;
-
-    updateProgress();
-    viewport.addEventListener("scroll", updateProgress, { passive: true });
-    window.addEventListener("resize", updateProgress);
-
-    return () => {
-      viewport.removeEventListener("scroll", updateProgress);
-      window.removeEventListener("resize", updateProgress);
-    };
-  }, [updateProgress]);
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
+
+    const section = sectionRef.current;
+    if (!section) return;
+
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    const tracker = ScrollTrigger.create({
+      trigger: section,
+      start: "top bottom",
+      end: "bottom top",
+      onUpdate: (self) => {
+        catalogMotion.progress = reduceMotion ? 0 : self.progress;
+      },
+      onLeave: () => {
+        catalogMotion.progress = reduceMotion ? 0 : 1;
+      },
+      onLeaveBack: () => {
+        catalogMotion.progress = 0;
+      },
+    });
 
     const mm = gsap.matchMedia();
 
@@ -120,149 +147,68 @@ export default function ProductShowcase() {
       const ctx = gsap.context(() => {
         const lines = gsap.utils.toArray<HTMLElement>(
           "[data-showcase-line] > span",
-          sectionRef.current
+          section
         );
 
-        const reveal = gsap.from(lines, {
+        gsap.from(lines, {
           yPercent: 110,
           duration: 1.1,
-          stagger: 0.12,
+          stagger: 0.1,
           ease: "power3.out",
           scrollTrigger: {
-            trigger: sectionRef.current,
+            trigger: section,
             start: "top 74%",
             once: true,
           },
         });
 
-        const items = gsap.utils.toArray<HTMLElement>(
-          "[data-showcase-reveal]",
-          sectionRef.current
+        const cards = gsap.utils.toArray<HTMLElement>(
+          "[data-catalog-card]",
+          section
         );
 
-        const extras = gsap.from(items, {
-          y: (_, element: HTMLElement) =>
-            element.hasAttribute("data-catalog-card") ? 0 : 40,
-          opacity: 0,
-          duration: 0.9,
-          stagger: 0.07,
-          ease: "power3.out",
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: "top 70%",
-            once: true,
-          },
+        cards.forEach((card, index) => {
+          gsap.from(card, {
+            y: 64,
+            opacity: 0,
+            duration: 0.95,
+            delay: (index % 3) * 0.07,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: card,
+              start: "top 90%",
+              once: true,
+            },
+          });
         });
-
-        return () => {
-          reveal.kill();
-          extras.kill();
-        };
-      }, sectionRef);
+      }, section);
 
       return () => ctx.revert();
     });
 
-    mm.add(
-      "(min-width: 900px) and (prefers-reduced-motion: no-preference)",
-      () => {
-        const track = sectionRef.current?.querySelector<HTMLElement>(
-          "[data-showcase-track]"
-        );
-        const viewport = viewportRef.current;
-        if (!track || !viewport) return;
-
-        const parallax = gsap.utils
-          .toArray<HTMLElement>("[data-showcase-parallax]", sectionRef.current)
-          .map((item, index) =>
-            gsap.to(item, {
-              yPercent: index % 2 === 0 ? -7 : 5,
-              ease: "none",
-              scrollTrigger: {
-                trigger: sectionRef.current,
-                start: "top bottom",
-                end: "bottom top",
-                scrub: 1.2,
-              },
-            })
-          );
-
-        const distance = () => {
-          const value = Math.max(0, track.scrollWidth - viewport.clientWidth);
-          distanceRef.current = value;
-          return value;
-        };
-
-        const horizontal = gsap.to(track, {
-          x: () => -distance(),
-          ease: "none",
-          scrollTrigger: {
-            trigger: viewport,
-            start: "top top",
-            end: () => `+=${distance() + window.innerHeight * 0.2}`,
-            pin: true,
-            scrub: 1,
-            anticipatePin: 1,
-            invalidateOnRefresh: true,
-            onUpdate: (self) => {
-              setProgress(self.progress);
-              setAtStart(self.progress <= 0.001);
-              setAtEnd(self.progress >= 0.999);
-            },
-          },
-        });
-
-        horizontalRef.current = horizontal.scrollTrigger ?? null;
-
-        return () => {
-          horizontalRef.current = null;
-          horizontal.scrollTrigger?.kill();
-          horizontal.kill();
-          parallax.forEach((tween) => {
-            tween.scrollTrigger?.kill();
-            tween.kill();
-          });
-          gsap.set(track, { x: 0 });
-        };
-      }
-    );
-
-    return () => mm.revert();
+    return () => {
+      tracker.kill();
+      mm.revert();
+      resetCardMotion();
+    };
   }, []);
 
-  const scrollByCard = (direction: 1 | -1) => {
-    const viewport = viewportRef.current;
-    const track = sectionRef.current?.querySelector<HTMLElement>(
-      "[data-showcase-track]"
-    );
-    if (!viewport || !track) return;
+  const handlePointerMove =
+    (index: number) => (event: PointerEvent<HTMLDivElement>) => {
+      if (event.pointerType === "touch") return;
+      const rect = event.currentTarget.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
 
-    const card = track.querySelector<HTMLElement>("[data-catalog-card]");
-    const gap = Number.parseFloat(window.getComputedStyle(track).columnGap) || 0;
-    const step =
-      (card?.getBoundingClientRect().width ?? viewport.clientWidth) + gap;
-
-    const trigger = horizontalRef.current;
-    if (trigger) {
-      const max = distanceRef.current;
-      if (max <= 0) return;
-
-      const rawX = gsap.getProperty(track, "x");
-      const currentX = -(
-        typeof rawX === "number" ? rawX : Number.parseFloat(String(rawX)) || 0
+      setCardPointer(
+        index,
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -(((event.clientY - rect.top) / rect.height) * 2 - 1),
+        1
       );
-      const targetX = Math.min(Math.max(currentX + step * direction, 0), max);
-      const top = trigger.start + (targetX / max) * (trigger.end - trigger.start);
+    };
 
-      if (window.__lenis) {
-        window.__lenis.scrollTo(top, { duration: 0.9 });
-      } else {
-        window.scrollTo({ top, behavior: "smooth" });
-      }
-      return;
-    }
-
-    viewport.scrollBy({ left: step * direction, behavior: "smooth" });
+  const handlePointerLeave = (index: number) => () => {
+    setCardPointer(index, 0, 0, 0);
   };
 
   return (
@@ -272,80 +218,57 @@ export default function ProductShowcase() {
       data-nav-theme="light"
       className={styles.section}
     >
-      <div className={styles.header}>
-        <div className={styles.headingBlock} data-showcase-reveal>
-          <p className={styles.eyebrow}>
-            <span className={styles.eyebrowDot} aria-hidden="true" />
-            Catálogo 2026
-          </p>
-          <h2 className={styles.title}>
-            <span className={styles.titleMask} data-showcase-line>
-              <span>Otras formas</span>
-            </span>
-            <span className={styles.titleMask} data-showcase-line>
-              <span>
-                de <em>encender</em> la parrilla.
+      <div className={styles.inner}>
+        <div className={styles.header}>
+          <div className={styles.headingBlock}>
+            <p className={styles.eyebrow}>
+              <span className={styles.eyebrowDot} aria-hidden="true" />
+              Catálogo 2026
+            </p>
+            <h2 className={styles.title}>
+              <span className={styles.titleMask} data-showcase-line>
+                <span>Otras formas</span>
               </span>
+              <span className={styles.titleMask} data-showcase-line>
+                <span>
+                  de <em>encender</em> la parrilla.
+                </span>
+              </span>
+            </h2>
+          </div>
+
+          <div className={styles.aside}>
+            <p className={styles.lead}>
+              Cinco presentaciones, una misma obsesión: que cada chorizo llegue
+              al fuego con carácter propio. Arma tu pedido y coordínalo directo
+              por WhatsApp.
+            </p>
+            <span className={styles.asideNote}>
+              <span aria-hidden="true">●</span>
+              05 variedades · pedido sin mínimos
             </span>
-          </h2>
-        </div>
-
-        <div className={styles.aside} data-showcase-reveal>
-          <p className={styles.lead}>
-            Cinco presentaciones, una misma obsesión: que cada chorizo llegue
-            al fuego con carácter propio. Elige tu próxima parrilla y pide
-            directo por WhatsApp.
-          </p>
-
-          <div className={styles.controls}>
-            <button
-              type="button"
-              className={styles.control}
-              onClick={() => scrollByCard(-1)}
-              disabled={atStart}
-              aria-label="Ver productos anteriores"
-            >
-              ←
-            </button>
-            <button
-              type="button"
-              className={styles.control}
-              onClick={() => scrollByCard(1)}
-              disabled={atEnd}
-              aria-label="Ver productos siguientes"
-            >
-              →
-            </button>
           </div>
         </div>
-      </div>
 
-      <div
-        ref={viewportRef}
-        className={`no-scrollbar ${styles.viewport}`}
-      >
-        <div data-showcase-track className={styles.track}>
+        <div className={styles.grid}>
           <article
             data-catalog-card
-            className={`${styles.card} ${styles.featureCard} snap-start`}
-            data-showcase-reveal
+            className={`${styles.card} ${styles.featureCard}`}
+            onPointerMove={handlePointerMove(2)}
+            onPointerLeave={handlePointerLeave(2)}
           >
-            <div
-              className={`relative aspect-square w-full overflow-hidden rounded-2xl ${styles.featureViewer}`}
-            >
-              <span
-                className={styles.cardIndex}
-                data-showcase-parallax
-                aria-hidden="true"
-              >
+            <div className={styles.featureViewer}>
+              <span className={styles.cardIndex} aria-hidden="true">
                 01
               </span>
+              <span className={styles.badge}>La estrella</span>
               <div className={styles.featurePack}>
                 <ViewerSlot
                   viewerKey="feature"
                   product={featuredProduct}
                   variant="showcase"
                   viewIndex={2}
+                  pointerReactive
                 />
               </div>
             </div>
@@ -354,7 +277,7 @@ export default function ProductShowcase() {
               <span className={styles.kicker}>01 · La estrella</span>
               <h3 className={styles.featureTitle}>{featuredProduct.name}</h3>
               <p className={styles.featureText}>{featuredProduct.note}</p>
-              <PriceBadge product={featuredProduct} />
+              <PriceRow product={featuredProduct} />
 
               <dl className={styles.specs}>
                 <div>
@@ -371,67 +294,64 @@ export default function ProductShowcase() {
                 </div>
               </dl>
 
-              <ul className={styles.chips} data-showcase-parallax>
+              <ul className={styles.chips}>
                 {featuredProduct.ingredients.map((ingredient) => (
                   <li key={ingredient}>{ingredient}</li>
                 ))}
               </ul>
 
-              <OrderButton
-                product={featuredProduct}
-                className={styles.cardCta}
-              />
+              <AddToCart product={featuredProduct} className={styles.cardCta} />
             </div>
           </article>
 
-          {products.map((product) => (
-            <article
-              key={product.index}
-              data-catalog-card
-              className={`${styles.card} ${styles.productCard} snap-start`}
-              data-showcase-reveal
-            >
-              <div
-                className={`relative aspect-square w-full overflow-hidden rounded-2xl ${styles.packStage}`}
-              >
-                <span
-                  className={styles.cardIndex}
-                  data-showcase-parallax
-                  aria-hidden="true"
-                >
-                  {product.index}
-                </span>
-                <div className={styles.pack}>
-                  <ViewerSlot
-                    viewerKey={product.index}
-                    product={product}
-                    variant="card"
-                    viewIndex={Number(product.index) + 1}
-                  />
-                </div>
-              </div>
+          {products.map((product) => {
+            const viewIndex = Number(product.index) + 1;
 
-              <div className={styles.productInfo}>
-                <div className={styles.productRow}>
-                  <h3>{product.name}</h3>
-                  <span className={styles.weight}>{product.weight}</span>
+            return (
+              <article
+                key={product.index}
+                data-catalog-card
+                className={`${styles.card} ${styles.productCard}`}
+                onPointerMove={handlePointerMove(viewIndex)}
+                onPointerLeave={handlePointerLeave(viewIndex)}
+              >
+                <div className={styles.packStage}>
+                  <span className={styles.cardIndex} aria-hidden="true">
+                    {product.index}
+                  </span>
+                  <div className={styles.pack}>
+                    <ViewerSlot
+                      viewerKey={product.index}
+                      product={product}
+                      variant="card"
+                      viewIndex={viewIndex}
+                      pointerReactive
+                    />
+                  </div>
                 </div>
-                <PriceBadge product={product} />
-                <p>{product.note}</p>
-                <ul className={styles.chips} data-showcase-parallax>
-                  {product.ingredients.map((ingredient) => (
-                    <li key={ingredient}>{ingredient}</li>
-                  ))}
-                </ul>
-                <OrderButton product={product} className={styles.cardOrder} />
-              </div>
-            </article>
-          ))}
+
+                <div className={styles.productInfo}>
+                  <div className={styles.productRow}>
+                    <h3>{product.name}</h3>
+                  </div>
+                  <PriceRow product={product} />
+                  <p>{product.note}</p>
+                  <ul className={styles.chips}>
+                    {product.ingredients.map((ingredient) => (
+                      <li key={ingredient}>{ingredient}</li>
+                    ))}
+                  </ul>
+                  <div className={styles.orderRow}>
+                    <AddToCart product={product} className={styles.cardOrder} />
+                  </div>
+                </div>
+              </article>
+            );
+          })}
 
           <article
             data-catalog-card
-            className={`${styles.card} ${styles.ctaCard} snap-start`}
-            data-showcase-reveal
+            className={`${styles.card} ${styles.ctaCard}`}
           >
             <span className={styles.cardIndex}>06</span>
             <div className={styles.ctaBody}>
@@ -459,17 +379,6 @@ export default function ProductShowcase() {
             </a>
           </article>
         </div>
-      </div>
-
-      <div className={styles.caption}>
-        <span className={styles.captionLabel}>Desliza para explorar</span>
-        <span className={styles.progressTrack} aria-hidden="true">
-          <span
-            className={styles.progressBar}
-            style={{ transform: `scaleX(${progress})` }}
-          />
-        </span>
-        <span className={styles.captionLabel}>01 — 06</span>
       </div>
     </section>
   );

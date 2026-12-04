@@ -17,6 +17,7 @@ import {
   type ReactNode,
 } from "react";
 import * as THREE from "three";
+import { catalogMotion, getCardPointer } from "./catalog-motion";
 import { heroMotion, sampleHeroScrollEnergy } from "./hero-motion";
 import type { ProductModelMedia } from "./product-media";
 import { viewPointer } from "./view-pointer";
@@ -55,12 +56,15 @@ export function ModelScene({
   autoRotate,
   pointerReactive,
   scrollReactive = false,
+  interactionIndex,
   onReady,
 }: {
   media: ProductModelMedia;
   autoRotate: boolean;
   pointerReactive: boolean;
   scrollReactive?: boolean;
+  /** Catalog cards share pointer state keyed by this index. */
+  interactionIndex?: number;
   onReady?: () => void;
 }) {
   const groupRef = useRef<THREE.Group>(null);
@@ -101,8 +105,18 @@ export function ModelScene({
       ? sampleHeroScrollEnergy(state.clock.elapsedTime, delta)
       : 0;
     const progress = scrollReactive ? heroMotion.scrollProgress : 0;
-    const pointerX = scrollReactive ? heroMotion.pointerX : viewPointer.x;
-    const pointerY = scrollReactive ? heroMotion.pointerY : viewPointer.y;
+    const isCard = interactionIndex !== undefined;
+    const card = isCard ? getCardPointer(interactionIndex) : null;
+    const pointerX = scrollReactive
+      ? heroMotion.pointerX
+      : card
+        ? card.x
+        : viewPointer.x;
+    const pointerY = scrollReactive
+      ? heroMotion.pointerY
+      : card
+        ? card.y
+        : viewPointer.y;
 
     if (autoRotate) {
       const baseSpeed = media.rotationSpeed ?? 0.14;
@@ -115,8 +129,14 @@ export function ModelScene({
     const targetX = pointerReactive
       ? THREE.MathUtils.clamp(pointerY * 0.22 - 0.04, -0.2, 0.16)
       : -0.04;
+    // Cards turn their face toward the cursor; the hero keeps its original
+    // "look around" response.
     const targetY = pointerReactive
-      ? THREE.MathUtils.clamp(pointerX * 0.32, -0.3, 0.3)
+      ? THREE.MathUtils.clamp(
+          pointerX * (isCard ? 0.26 : 0.32),
+          -0.3,
+          0.3
+        )
       : 0;
 
     const tiltEase = 1 - Math.exp(-(scrollReactive ? 4.5 : 3) * step);
@@ -136,8 +156,16 @@ export function ModelScene({
       Math.sin(elapsed * 1.6 + 0.8) * 0.018;
     const positionEase = 1 - Math.exp(-5 * step);
 
+    // Catalog cards stay mostly front-facing: a slow idle sway plus a subtle
+    // scroll-linked yaw keeps them alive without hiding the product.
+    const scrollYaw = isCard ? catalogMotion.progress * 0.24 : 0;
+    const idleSway = isCard
+      ? Math.sin(elapsed * 0.45 + (interactionIndex ?? 0)) * 0.025
+      : 0;
+
     group.rotation.x = tiltRef.current.x;
-    group.rotation.y = spinRef.current + tiltRef.current.y;
+    group.rotation.y =
+      spinRef.current + tiltRef.current.y + scrollYaw + idleSway;
     group.rotation.z =
       Math.sin(elapsed * 0.45) * 0.012 + pointerX * 0.02;
     group.position.x = THREE.MathUtils.lerp(
@@ -151,7 +179,9 @@ export function ModelScene({
       positionEase
     );
 
-    const targetScale = 1 + energy * 0.02 + progress * 0.012;
+    const hoverScale = card ? card.hover * 0.04 : 0;
+    const targetScale =
+      (isCard ? 1 : 1 + energy * 0.02 + progress * 0.012) + hoverScale;
     group.scale.setScalar(
       THREE.MathUtils.lerp(group.scale.x, targetScale, positionEase)
     );
@@ -262,6 +292,7 @@ export default function ModelViewer({
           media={media}
           autoRotate={Boolean(media.autoRotate)}
           pointerReactive={pointerReactive}
+          interactionIndex={pointerReactive ? viewIndex : undefined}
         />
       </ModelFallback>
     </View>

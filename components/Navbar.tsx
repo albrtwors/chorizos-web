@@ -2,11 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
+import { useCart } from "./cart-context";
+import { formatUsd } from "./cart-order";
 import styles from "./Navbar.module.css";
 
 export default function Navbar() {
   const navRef = useRef<HTMLElement>(null);
   const [light, setLight] = useState(false);
+  const { count, total, hydrated, openCart } = useCart();
 
   useEffect(() => {
     let frame = 0;
@@ -105,16 +108,55 @@ export default function Navbar() {
         <span>PARRILLA</span>
       </div> */}
 
-      <button
-        type="button"
-        className={styles.catalogBtn}
-        onClick={() => scrollTo("#catalogo")}
-      >
-        CATÁLOGO
-        <span className={styles.chevron} aria-hidden="true">
-          ›
-        </span>
-      </button>
+      <div className={styles.actions}>
+        <button
+          type="button"
+          className={styles.cartBtn}
+          onClick={openCart}
+          aria-label={
+            hydrated && count > 0
+              ? `Abrir pedido: ${count} ${
+                  count === 1 ? "paquete" : "paquetes"
+                }, referencia ${total.toFixed(2)} dólares`
+              : "Abrir pedido"
+          }
+        >
+          <span className={styles.cartIcon} aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M6.2 8.4h11.6l1 11.1a1.6 1.6 0 0 1-1.6 1.7H6.8a1.6 1.6 0 0 1-1.6-1.7l1-11.1Z" />
+              <path d="M9 8.4V6.7a3 3 0 1 1 6 0v1.7" />
+            </svg>
+            {hydrated && count > 0 && (
+              <span className={styles.cartCount}>{count}</span>
+            )}
+          </span>
+          <span className={styles.cartLabel}>Pedido</span>
+          {hydrated && count > 0 && (
+            <>
+              <span className={styles.cartSeparator} aria-hidden="true" />
+              <span className={styles.cartTotal}>Ref. ${formatUsd(total)}</span>
+            </>
+          )}
+        </button>
+
+        <button
+          type="button"
+          className={styles.catalogBtn}
+          onClick={() => scrollTo("#catalogo")}
+        >
+          CATÁLOGO
+          <span className={styles.chevron} aria-hidden="true">
+            ›
+          </span>
+        </button>
+      </div>
     </header>
   );
 }

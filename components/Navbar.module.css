@@ -95,10 +95,102 @@
   opacity: 0.35;
 }
 
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.cartBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.66rem 0.95rem;
+  border: 1px solid rgba(248, 247, 244, 0.24);
+  border-radius: 999px;
+  background: rgba(20, 20, 20, 0.42);
+  color: var(--bone);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  font-size: clamp(0.54rem, 0.6vw, 0.62rem);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition:
+    background 0.4s var(--ease-organic),
+    border-color 0.4s var(--ease-organic),
+    color 0.4s var(--ease-organic),
+    transform 0.4s var(--ease-organic);
+}
+
+.nav.light .cartBtn {
+  border-color: rgba(20, 20, 20, 0.18);
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--ink);
+}
+
+.cartBtn:hover {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+}
+
+.cartIcon {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.cartSeparator {
+  width: 1px;
+  height: 0.9rem;
+  background: currentColor;
+  opacity: 0.24;
+}
+
+.cartTotal {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.cartIcon svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.cartCount {
+  position: absolute;
+  top: -0.55rem;
+  right: -0.6rem;
+  display: grid;
+  place-items: center;
+  min-width: 1.05rem;
+  height: 1.05rem;
+  padding: 0 0.22rem;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 0.5rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.nav.light .cartCount {
+  box-shadow: 0 0 0 2px var(--bone);
+}
+
 .catalogBtn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.6rem;
+  min-height: 2.75rem;
   padding: 0.78rem 1.35rem;
   border-radius: 999px;
   background: linear-gradient(135deg, #f0bd5d 0%, var(--gold) 100%);
@@ -145,6 +237,17 @@
 
   .brandWord {
     font-size: 0.7rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .cartLabel,
+  .cartSeparator {
+    display: none;
+  }
+
+  .cartBtn {
+    padding: 0.7rem;
   }
 }
 

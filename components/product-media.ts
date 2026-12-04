@@ -51,11 +51,15 @@ export const exampleImageMedia: ProductImageMedia = {
   position: "center",
 };
 
+// Catalog packaging stays front-facing (~15°) and only moves on scroll/hover,
+// so every card shows the chorizos inside the vacuum pack.
+const CARD_FACING_ANGLE = 0.26;
+
 export const exampleModelMedia: ProductModelMedia = {
   type: "model",
   src: HERO_MODEL_SRC,
   alt: "Chorizo de pollo Tres Gustavos",
-  autoRotate: true,
+  autoRotate: false,
   cameraOrbit: "0deg 75deg 105%",
   minCameraOrbit: "auto auto 70%",
   maxCameraOrbit: "auto auto 140%",
@@ -69,6 +73,7 @@ export const exampleModelMedia: ProductModelMedia = {
 
 export const heroModelMedia: ProductModelMedia = {
   ...exampleModelMedia,
+  autoRotate: true,
   cameraOrbit: "0deg 75deg 100%",
   fieldOfView: 42,
   displayScale: 2.75,
@@ -85,7 +90,7 @@ export const productMedia: {
     ...exampleModelMedia,
     displayScale: 3,
     fieldOfView: 42,
-    rotationY: 0.18,
+    rotationY: CARD_FACING_ANGLE,
     rotationSpeed: 0.14,
   },
   cards: {
@@ -93,28 +98,28 @@ export const productMedia: {
       ...exampleModelMedia,
       displayScale: 3,
       fieldOfView: 42,
-      rotationY: 0.15,
+      rotationY: CARD_FACING_ANGLE - 0.03,
       rotationSpeed: 0.12,
     },
     "03": {
       ...exampleModelMedia,
       displayScale: 3,
       fieldOfView: 42,
-      rotationY: -0.35,
+      rotationY: CARD_FACING_ANGLE + 0.05,
       rotationSpeed: 0.12,
     },
     "04": {
       ...exampleModelMedia,
       displayScale: 3,
       fieldOfView: 42,
-      rotationY: 0.55,
+      rotationY: CARD_FACING_ANGLE - 0.04,
       rotationSpeed: 0.12,
     },
     "05": {
       ...exampleModelMedia,
       displayScale: 3,
       fieldOfView: 42,
-      rotationY: -0.6,
+      rotationY: CARD_FACING_ANGLE + 0.07,
       rotationSpeed: 0.12,
     },
   },
