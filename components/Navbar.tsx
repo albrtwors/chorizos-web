@@ -93,9 +93,14 @@ export default function Navbar() {
         }}
         title="Volver al inicio"
       >
-        <span className={styles.brandMark} aria-hidden="true">
-          TG
-        </span>
+        <img
+          className={styles.brandLogo}
+          src="/images/logo-para-web.webp"
+          alt=""
+          width={30}
+          height={30}
+          aria-hidden="true"
+        />
         <span className={styles.brandWord}>TRES GUSTAVOS</span>
       </a>
 

@@ -218,9 +218,9 @@ export default function HeroSection() {
         <div className={styles.watermarkTrack}>
           {[0, 1].map((copy) => (
             <div key={copy} className={styles.watermarkGroup}>
-              <span>CHORIZO DE POLLO</span>
-              <span>CHORIZO DE POLLO</span>
-              <span>CHORIZO DE POLLO</span>
+              <span>EMBUTIDOS</span>
+              <span>EMBUTIDOS</span>
+              <span>EMBUTIDOS</span>
             </div>
           ))}
         </div>
@@ -228,7 +228,7 @@ export default function HeroSection() {
 
       <h1
         className={styles.words}
-        aria-label="Tres Gustavos, chorizo de pollo de parrilla"
+        aria-label="Tres Gustavos, embutidos artesanales de parrilla"
       >
         <span ref={wordTopRef} className={styles.wordTop} aria-hidden="true">
           <span className={styles.wordClip}>

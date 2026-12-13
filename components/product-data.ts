@@ -16,60 +16,71 @@ export type Product = {
 
 export const featuredProduct: Product = {
   index: "01",
-  name: "Chorizo de Pollo",
+  name: "Cho-Pollo Ahumado",
   weight: "500 g",
   priceValue: 8.5,
   grams: 500,
   price: "8.50",
-  note: "El equilibrio exacto entre pollo seleccionado, especias naturales y un curado que respeta el tiempo.",
+  note: "Nuestro clásico: pollo seleccionado curado lento con humo de leña. Ahumado parejo, jugoso por dentro y con un final que pide otra ronda.",
   tone: "cream",
-  ingredients: ["100% pollo", "Sin gluten", "Sin conservantes"],
+  ingredients: ["100% pollo", "Humo de leña", "Sin conservantes"],
 };
 
 export const products: Product[] = [
   {
     index: "02",
-    name: "Pollo & Pimentón",
+    name: "Cho-Pollo al Ajo",
     weight: "500 g",
-    priceValue: 8,
+    priceValue: 8.5,
     grams: 500,
-    price: "8.00",
-    note: "Pimentón ahumado con un fondo dulce que se agarra a la brasa y no suelta el aroma.",
+    price: "8.50",
+    note: "Ajo fresco machacado a mano que se mezcla con la grasa del pollo y despierta en la brasa sin tapar el sabor de la carne.",
     tone: "gold",
-    ingredients: ["Pollo", "Pimentón", "Ajo"],
+    ingredients: ["Pollo", "Ajo", "Especias"],
   },
   {
     index: "03",
-    name: "Ahumado Artesanal",
-    weight: "450 g",
-    priceValue: 8.75,
-    grams: 450,
-    price: "8.75",
-    note: "Curado lento con humo de leña. Intenso, redondo y hecho para comerse sin prisa.",
+    name: "Cho-Pollo Jalapeño",
+    weight: "500 g",
+    priceValue: 8.5,
+    grams: 500,
+    price: "8.50",
+    note: "Jalapeño en su punto justo: un calor limpio que aparece al final y deja ganas de otro bocado, sin volverse protagonista.",
     tone: "ember",
-    ingredients: ["Pollo", "Humo de leña", "Comino"],
+    ingredients: ["Pollo", "Jalapeño", "Especias"],
   },
   {
     index: "04",
-    name: "Picante de la Casa",
+    name: "Cho-Pollo con Queso",
     weight: "500 g",
-    priceValue: 8.25,
+    priceValue: 8.75,
     grams: 500,
-    price: "8.25",
-    note: "Ají dulce y un golpe de guayabita. El calor justo para quien sabe pedir más.",
+    price: "8.75",
+    note: "Queso fundido dentro de la mezcla que se derrite con el calor de la parrilla y envuelve cada mordida en una capa cremosa.",
     tone: "noir",
-    ingredients: ["Pollo", "Ají", "Vinagre"],
+    ingredients: ["Pollo", "Queso", "Especias"],
   },
   {
     index: "05",
-    name: "Trío Parrillero",
-    weight: "3 × 400 g",
-    priceValue: 24,
-    grams: 1200,
-    price: "24.00",
-    note: "Los tres clásicos de la casa en una sola caja. La excusa perfecta para encender el fuego.",
-    tone: "cream",
-    ingredients: ["Clásico", "Ahumado", "Picante"],
+    name: "Tocineta Ahumada Mini",
+    weight: "350 g",
+    priceValue: 6.5,
+    grams: 350,
+    price: "6.50",
+    note: "Tiras de cerdo ahumadas en formato mini: crujientes en el borde, jugosas en el centro y listas para acompañar cualquier parrilla.",
+    tone: "gold",
+    ingredients: ["Cerdo", "Ahumado", "Sal"],
+  },
+  {
+    index: "06",
+    name: "Recorte de Cerdo Ahumado",
+    weight: "500 g",
+    priceValue: 9,
+    grams: 500,
+    price: "9.00",
+    note: "Recorte de cerdo con carne firme y veta generosa, ahumado a leña lenta. El bocado contundente para quien quiere más que un chorizo.",
+    tone: "ember",
+    ingredients: ["Cerdo", "Humo de leña", "Especias"],
   },
 ];
 
@@ -85,7 +96,7 @@ export function buildProductWhatsAppUrl(product: Product) {
 
 export function buildGeneralWhatsAppUrl() {
   return buildWhatsAppUrl(
-    "Hola Tres Gustavos, quiero hacer un pedido de chorizos de pollo."
+    "Hola Tres Gustavos, quiero hacer un pedido de embutidos artesanales."
   );
 }
 

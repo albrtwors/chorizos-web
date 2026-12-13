@@ -496,9 +496,9 @@ export default function FooterCTA() {
             </h2>
 
             <p ref={leadRef} className={styles.lead}>
-              Enciende la parrilla con el chorizo de pollo que está redefiniendo
-              la sobremesa en Maracay. Pide directo a nuestra distribución
-              oficial y recibe el sabor en su punto.
+              Enciende la parrilla con nuestros embutidos artesanales: el sabor
+              que está redefiniendo la sobremesa en Maracay. Pide directo a
+              nuestra distribución oficial y recíbelo en su punto.
             </p>
 
             <div
@@ -532,14 +532,19 @@ export default function FooterCTA() {
           <div className={styles.footerTop}>
             <div className={styles.footerBrand}>
               <a className={styles.footerLogo} href="#inicio">
-                <span className={styles.footerMark} aria-hidden="true">
-                  TG
-                </span>
+                <img
+                  className={styles.footerLogoSymbol}
+                  src="/images/logo-para-web.webp"
+                  alt=""
+                  width={38}
+                  height={38}
+                  aria-hidden="true"
+                />
                 <span>Tres Gustavos</span>
               </a>
               <p className={styles.manifesto}>
-                Chorizo de pollo de parrilla hecho en Maracay, Aragua. Fuego,
-                especias y tiempo: el sazón que nos define.
+                Embutidos artesanales de parrilla hechos en Maracay, Aragua.
+                Fuego, especias y tiempo: el sazón que nos define.
               </p>
             </div>
 

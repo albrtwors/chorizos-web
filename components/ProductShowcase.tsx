@@ -187,13 +187,13 @@ export default function ProductShowcase() {
 
           <div className={styles.aside}>
             <p className={styles.lead}>
-              Cinco presentaciones, una misma obsesión: que cada chorizo llegue
+              Seis presentaciones, una misma obsesión: que cada embutido llegue
               al fuego con carácter propio. Arma tu pedido y coordínalo directo
               por WhatsApp.
             </p>
             <span className={styles.asideNote}>
               <span aria-hidden="true">●</span>
-              05 variedades · pedido sin mínimos
+              06 variedades · pedido sin mínimos
             </span>
           </div>
         </div>
@@ -289,7 +289,7 @@ export default function ProductShowcase() {
             data-catalog-card
             className={`${styles.card} ${styles.ctaCard}`}
           >
-            <span className={styles.cardIndex}>06</span>
+            <span className={styles.cardIndex}>07</span>
             <div className={styles.ctaBody}>
               <span className={styles.kicker}>Pedido institucional</span>
               <h3>

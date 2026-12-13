@@ -21,8 +21,8 @@ const attributes: Attribute[] = [
     index: "01",
     title: "Selección Premium",
     description:
-      "Pechuga y muslo de pollo elegidos a mano, sin rellenos ni atajos. La materia prima manda y se nota en cada mordida.",
-    tag: "100% pollo",
+      "Pollo y cerdo elegidos a mano, sin rellenos ni atajos. La materia prima manda y se nota en cada variedad de nuestra línea de embutidos.",
+    tag: "Pollo y cerdo",
     tone: "cream",
     icon: "selection",
   },
@@ -30,7 +30,7 @@ const attributes: Attribute[] = [
     index: "02",
     title: "Especias Naturales",
     description:
-      "Pimentón ahumado, ajo fresco, comino y un toque de ají dulce. Una mezcla propia que despierta la brasa sin taparla.",
+      "Pimentón ahumado, ajo fresco, comino y jalapeño en su punto. Mezclas propias que despiertan la brasa sin tapar el sabor de la carne.",
     tag: "Sin artificiales",
     tone: "ember",
     icon: "leaf",
@@ -39,7 +39,7 @@ const attributes: Attribute[] = [
     index: "03",
     title: "Listo para la Parrilla",
     description:
-      "Curado en su punto exacto para que la tripa cruja y el centro quede jugoso. Doce minutos de fuego y a la mesa.",
+      "Chorizos, tocineta y recortes curados en su punto exacto para que el borde cruja y el centro quede jugoso. Fuego y a la mesa.",
     tag: "12–15 min",
     tone: "gold",
     icon: "flame",
@@ -48,7 +48,7 @@ const attributes: Attribute[] = [
     index: "04",
     title: "Transparencia Nutricional",
     description:
-      "Proteína real, grasa justa y una etiqueta que no esconde nada. Sabes exactamente qué estás poniendo en el fuego.",
+      "Proteína real, grasa justa y una etiqueta que no esconde nada. Sabes exactamente qué embutido estás poniendo en el fuego.",
     tag: "Sin gluten",
     tone: "noir",
     icon: "label",
@@ -277,8 +277,9 @@ export default function AttributesScroll() {
 
           <div className={styles.headSide}>
             <p className={styles.lead}>
-              No hay atajos cuando el fuego juzga todo. Cada detalle del chorizo
-              está pensado para llegar a la parrilla en su mejor momento.
+              No hay atajos cuando el fuego juzga todo. Cada detalle de nuestros
+              embutidos está pensado para llegar a la parrilla en su mejor
+              momento.
             </p>
 
             <div className={styles.navButtons}>

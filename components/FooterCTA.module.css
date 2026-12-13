@@ -319,18 +319,14 @@
   color: var(--gold);
 }
 
-.footerMark {
-  display: grid;
-  place-items: center;
+.footerLogoSymbol {
   width: 2.35rem;
   height: 2.35rem;
-  border-radius: 50%;
-  background: var(--gold);
-  color: var(--ink);
-  font-size: 0.72rem;
-  letter-spacing: -0.04em;
-  box-shadow: 0 0 0 6px rgba(229, 169, 60, 0.1);
+  object-fit: contain;
   flex: 0 0 auto;
+  border-radius: 0.55rem;
+  box-shadow: 0 0 0 1px rgba(229, 169, 60, 0.28);
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
 }
 
 .manifesto {

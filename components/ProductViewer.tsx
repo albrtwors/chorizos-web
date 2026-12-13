@@ -25,7 +25,7 @@ export default function ProductViewer({
   variant = "card",
   tone = "cream",
   className,
-  name = "Chorizo de Pollo",
+  name = "Embutidos Tres Gustavos",
   weight = "500 g",
   kicker = "Línea premium",
   subline = "Parrilla · Artesanal",
@@ -71,7 +71,7 @@ export default function ProductViewer({
 
         <div className={styles.badge} aria-hidden="true">
           <span className={styles.badgeBig}>100%</span>
-          <span className={styles.badgeSmall}>POLLO</span>
+          <span className={styles.badgeSmall}>REAL</span>
         </div>
 
         <div className={styles.bottomRow}>

@@ -19,11 +19,13 @@ const body = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: "Tres Gustavos — Chorizo de Pollo de Parrilla",
+  title: "Tres Gustavos — Embutidos Artesanales de Parrilla",
   description:
-    "Chorizo de pollo artesanal de la línea premium de Tres Gustavos. Selección de autor, especias naturales y el punto exacto de la parrilla. Distribución oficial en Maracay.",
+    "Embutidos artesanales de la línea premium de Tres Gustavos: chorizo de pollo, tocineta ahumada y recorte de cerdo. Selección de autor, especias naturales y el punto exacto de la parrilla. Distribución oficial en Maracay.",
   keywords: [
+    "embutidos artesanales",
     "chorizo de pollo",
+    "tocineta ahumada",
     "Tres Gustavos",
     "parrilla",
     "Maracay",
@@ -31,9 +33,9 @@ export const metadata: Metadata = {
     "gourmet",
   ],
   openGraph: {
-    title: "Tres Gustavos — Chorizo de Pollo de Parrilla",
+    title: "Tres Gustavos — Embutidos Artesanales de Parrilla",
     description:
-      "El fuego es el mejor sazón. Descubre el chorizo de pollo de la línea premium Tres Gustavos.",
+      "El fuego es el mejor sazón. Descubre los embutidos artesanales de la línea premium Tres Gustavos: chorizo de pollo, tocineta y cerdo ahumado.",
     type: "website",
     locale: "es_VE",
     siteName: "Tres Gustavos",
